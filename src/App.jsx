@@ -10,6 +10,7 @@ import ChangePasswordModal from './components/ChangePasswordModal';
 import Toast from './components/Toast';
 import { storageService } from './services/storageService';
 import { likesService } from './services/likesService';
+import { circuitService } from './services/circuitService';
 import { 
   Heart, 
   Flame,
@@ -49,25 +50,41 @@ export default function App() {
     setToast(toastData);
   };
 
-  // Sincronização de Curtidas Globais em Nuvem (PostgreSQL Neon Cloud + Polling Rápido)
-  const syncCloudLikes = async () => {
-    const cloud = await likesService.fetchCloudLikes();
-    if (cloud && cloud.likesCountMap) {
-      const updatedCircuits = storageService.syncLikesFromCloud(cloud.likesCountMap);
-      setCircuits(updatedCircuits);
-      setUserLikes(cloud.userLikesMap);
+  // Sincronização de Circuitos e Curtidas Globais (PostgreSQL Neon Cloud + Polling Rápido)
+  const syncCloudData = async () => {
+    try {
+      // 1. Busca circuitos e curtidas em paralelo na nuvem
+      const [cloudCircuits, cloudLikes] = await Promise.all([
+        circuitService.fetchCloudCircuits(),
+        likesService.fetchCloudLikes()
+      ]);
+
+      const likesMap = cloudLikes?.likesCountMap || {};
+      if (cloudLikes?.userLikesMap) {
+        setUserLikes(cloudLikes.userLikesMap);
+      }
+
+      if (cloudCircuits && cloudCircuits.length > 0) {
+        const updated = storageService.syncCircuitsFromCloud(cloudCircuits, likesMap);
+        setCircuits(updated);
+      } else if (cloudLikes && cloudLikes.likesCountMap) {
+        const updated = storageService.syncLikesFromCloud(likesMap);
+        setCircuits(updated);
+      }
+    } catch (err) {
+      console.warn('Erro na sincronização de dados com a nuvem:', err);
     }
   };
 
   useEffect(() => {
     // 1. Sincronização inicial ao abrir a página
-    syncCloudLikes();
+    syncCloudData();
 
-    // 2. Polling contínuo a cada 3 segundos para sincronizar PC e celulares
-    const pollInterval = setInterval(syncCloudLikes, 3000);
+    // 2. Polling contínuo a cada 3.5 segundos para sincronizar PC e celulares
+    const pollInterval = setInterval(syncCloudData, 3500);
 
     // 3. Sincronização imediata ao focar na janela/aba (ex: voltar para o Safari no celular)
-    const handleFocus = () => syncCloudLikes();
+    const handleFocus = () => syncCloudData();
     window.addEventListener('focus', handleFocus);
 
     return () => {
@@ -116,14 +133,14 @@ export default function App() {
     const cloudRes = await likesService.toggleLike(circuitId);
     if (cloudRes.blocked) {
       // Reverte caso a nuvem detecte limite atingido
-      syncCloudLikes();
+      syncCloudData();
     } else if (cloudRes.success && cloudRes.likesCountMap) {
       const updatedCircuits = storageService.syncLikesFromCloud(cloudRes.likesCountMap);
       setCircuits(updatedCircuits);
       setUserLikes(cloudRes.userLikesMap);
     } else {
       // Re-sincroniza a contagem global consolidada
-      syncCloudLikes();
+      syncCloudData();
     }
   };
 
@@ -141,7 +158,7 @@ export default function App() {
 
       // 2. Zera na nuvem compartilhada
       await likesService.resetAllLikes();
-      syncCloudLikes();
+      syncCloudData();
 
       showToast({
         type: 'info',
@@ -167,7 +184,7 @@ export default function App() {
     });
   };
 
-  // Gestão de Circuitos (Admin)
+  // Gestão de Circuitos (Admin) com Sincronização em Nuvem em Tempo Real
   const handleOpenCreateCircuit = () => {
     setCircuitToEdit(null);
     setIsCircuitModalOpen(true);
@@ -178,38 +195,64 @@ export default function App() {
     setIsCircuitModalOpen(true);
   };
 
-  const handleSaveCircuit = (circuitData) => {
+  const handleSaveCircuit = async (circuitData) => {
     let updated;
+    let targetCircuit = circuitData;
     if (circuitData.id) {
       updated = storageService.updateCircuit(circuitData);
       showToast({ type: 'success', message: 'Card atualizado com sucesso!' });
     } else {
       updated = storageService.createCircuit(circuitData);
+      targetCircuit = updated[0]; // Card recém criado com ID gerado
       showToast({ type: 'success', message: 'Novo card cadastrado com sucesso!' });
     }
+    // 1. Atualização otimista imediata na tela do Admin (0ms)
     setCircuits(updated);
     setIsCircuitModalOpen(false);
+
+    // 2. Persistência em nuvem para propagar a todos os atletas
+    const cloudUpdated = await circuitService.saveCircuit(targetCircuit);
+    if (cloudUpdated && cloudUpdated.length > 0) {
+      setCircuits(prev => {
+        const likesMap = prev.reduce((acc, c) => ({ ...acc, [c.id]: c.likes || 0 }), {});
+        return storageService.syncCircuitsFromCloud(cloudUpdated, likesMap);
+      });
+    }
   };
 
-  const handleDeleteCircuit = (circuitId) => {
+  const handleDeleteCircuit = async (circuitId) => {
     if (window.confirm('Tem certeza que deseja excluir este card de circuito?')) {
+      // 1. Atualização otimista imediata
       const updated = storageService.deleteCircuit(circuitId);
       setCircuits(updated);
       showToast({ type: 'info', message: 'Circuito removido.' });
+
+      // 2. Persistência na nuvem
+      const cloudUpdated = await circuitService.deleteCircuit(circuitId);
+      if (cloudUpdated && cloudUpdated.length > 0) {
+        setCircuits(prev => {
+          const likesMap = prev.reduce((acc, c) => ({ ...acc, [c.id]: c.likes || 0 }), {});
+          return storageService.syncCircuitsFromCloud(cloudUpdated, likesMap);
+        });
+      }
     }
   };
 
-  const handleUpdateStatus = (circuitId, newStatus) => {
+  const handleUpdateStatus = async (circuitId, newStatus) => {
     const circuit = circuits.find(c => c.id === circuitId);
     if (circuit) {
-      const updated = storageService.updateCircuit({ ...circuit, status: newStatus });
+      const updatedObj = { ...circuit, status: newStatus };
+      const updated = storageService.updateCircuit(updatedObj);
       setCircuits(updated);
       showToast({ type: 'success', message: `Status alterado para "${newStatus}"!` });
+
+      // Persistência na nuvem
+      await circuitService.saveCircuit(updatedObj);
     }
   };
 
-  // Reordenação de Cards por Drag & Drop (Exclusivo Modo Admin)
-  const reorderCards = (fromIndex, toIndex) => {
+  // Reordenação de Cards por Drag & Drop (Exclusivo Modo Admin) com Persistência em Nuvem
+  const reorderCards = async (fromIndex, toIndex) => {
     if (fromIndex === null || toIndex === null || fromIndex === toIndex) return;
     const updated = [...circuits];
     const [movedItem] = updated.splice(fromIndex, 1);
@@ -221,6 +264,9 @@ export default function App() {
       type: 'success',
       message: `📍 "${movedItem.name}" reposicionado (${toIndex + 1}º lugar)! Ordem salva.`
     });
+
+    // Salva a nova ordem global na nuvem
+    await circuitService.saveCircuitsList(reordered);
   };
 
   const handleDragStart = (e, index) => {

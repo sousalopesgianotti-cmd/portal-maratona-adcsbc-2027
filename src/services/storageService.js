@@ -64,6 +64,23 @@ export const storageService = {
     }
   },
 
+  syncCircuitsFromCloud: (cloudCircuits, existingLikesMap = {}) => {
+    try {
+      if (!Array.isArray(cloudCircuits) || cloudCircuits.length === 0) {
+        return storageService.getCircuits();
+      }
+      const updated = cloudCircuits.map(c => ({
+        ...c,
+        likes: existingLikesMap[c.id] !== undefined ? existingLikesMap[c.id] : (c.likes || 0)
+      }));
+      localStorage.setItem(STORAGE_KEYS.CIRCUITS, JSON.stringify(updated));
+      return updated;
+    } catch (err) {
+      console.error('Erro ao sincronizar circuitos da nuvem:', err);
+      return storageService.getCircuits();
+    }
+  },
+
   createCircuit: (newCircuitData) => {
     const circuits = storageService.getCircuits();
     const id = newCircuitData.name.toLowerCase().replace(/[^a-z0-9]/g, '-').slice(0, 30) + '-' + Date.now().toString(36);

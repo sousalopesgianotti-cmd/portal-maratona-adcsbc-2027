@@ -52,67 +52,82 @@ export const INITIAL_CIRCUITS = [
     order: 1
   },
   {
-    id: "golfinho-eventos-2027",
-    name: "Golfinho Eventos - Represa Jurumirim",
-    organizer: "Golfinho Eventos & Turismo",
-    responsible: "Coordenação Golfinho Eventos • Atendimento Equipes",
-    stageLocations: "Itaí / Avaré - SP (Represa de Jurumirim - Águas Claras)",
+    id: "igor-eventos-2027",
+    name: "Igor Eventos - Circuito Paulista",
+    organizer: "IGOR EVENTOS AQUÁTICOS",
+    responsible: "Igor de Souza & Equipe de Organização",
+    stageLocations: "Paraibuna, Igaratá, Ilhabela, São Sebastião, Wet'n Wild e Billings - SP",
     waterType: "Represa",
     status: "Confirmado",
-    location: "Itaí / Avaré - SP",
-    coverImage: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80",
-    distances: ["500m", "1km", "2km", "Aquathlon"],
+    location: "Múltiplas Cidades / Interior e Litoral - SP",
+    coverImage: "https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=1200&q=80",
+    distances: ["600m", "1.2km", "2km", "4km"],
     stages: [
-      { name: "Etapa 1", date: "Mar/2027", info: "Festival Represa de Jurumirim (Águas Cristalinas)" }
+      { name: "Etapa 1", date: "30 de janeiro", info: "São Bernardo do Campo" },
+      { name: "Etapa 2", date: "20 de Fevereiro", info: "Wet'n Wild" },
+      { name: "Etapa 3", date: "21 de Março", info: "Paraibuna" },
+      { name: "Etapa 4", date: "18 de Abril", info: "Natividade da Serra" },
+      { name: "Etapa 5", date: "23 de Maio", info: "Caraguatatuba ou Igaratá" },
+      { name: "Etapa 6", date: "20 de Junho", info: "Ilha Bela" },
+      { name: "Etapa 7", date: "14 de Agosto", info: "Tríade (SBC)" },
+      { name: "Etapa 8", date: "28 de Setembro", info: "Barra do Sahy" },
+      { name: "Etapa 9", date: "17 de Outubro", info: "São Sebastião" },
+      { name: "Etapa 10", date: "21 de Novembro", info: "Billings - SBC" },
+      { name: "Etapa 11", date: "12 de Dezembro", info: "Final de Temporada" }
     ],
-    deliverablesText: "Água doce calma sem ondas, estrutura completa de camping e pousadas parceiras, kit essencial com touca e camiseta, barco de apoio da capitania e churrasco de integração da equipe.",
+    deliverablesText: "Maior calendário do estado com 11 etapas distribuídas, diversidade geográfica (represas calmas, mar aberto e parque aquático), medalhas colecionáveis que se encaixam e premiações para estreantes.",
     deliverables: [
-      { icon: "waves", label: "Água doce plana e limpa, ideal para recordes pessoais" },
-      { icon: "bus", label: "Integração total da equipe (caravana ADCSBC ~300km / 4h)" },
-      { icon: "tent", label: "Área de camping e pousadas à beira da represa" },
-      { icon: "shirt", label: "Kit essencial com medalha finisher" }
+      { icon: "calendar", label: "Calendário mais extenso do estado com 11 etapas distribuídas" },
+      { icon: "compass", label: "Variedade geográfica: represas calmas, mar aberto e parque aquático" },
+      { icon: "users", label: "Ambiente acolhedor, ideal para estreantes e nadadores masters" },
+      { icon: "award", label: "Medalhas colecionáveis que se encaixam formando o mapa de SP" }
     ],
     pricing: {
-      sitePrice: 150.00,
-      publicPrice: 150.00,
-      teamPrice: 120.00,
-      notes: "Melhor custo-benefício da temporada. Viagem em caravana/van fretada."
+      sitePrice: 210.00,
+      publicPrice: 210.00,
+      teamPrice: 190.00,
+      notes: "Desconto especial para atletas inscritos sob o comando da ADCSBC"
     },
-    teamBenefits: "Inscrição com valor popular (R$ 120,00), reserva de área coletiva para churrasco e confraternização da equipe ADCSBC e suporte para acomodação em grupo.",
-    logistics: "Distância SBC: ~300 km (~4h). Viagem de integração muito elogiada pelos atletas.",
+    teamBenefits: "10 % de desconto para equipes",
+    logistics: "Distâncias variadas (de 50km a 150km de SBC). Facilidade para etapas locais.",
     likes: 0,
     order: 2
   },
   {
-    id: "marcio-latuf-2027",
-    name: "Circuito Ilha das Palmas - Márcio Latuf",
-    organizer: "Clube de Regatas Ilha das Palmas & Latuf Assessoria",
-    responsible: "Prof. Márcio Latuf & Técnica Zezé Moreira",
-    stageLocations: "Guarujá / Santos - SP (Complexo Náutico da Ilha das Palmas)",
-    waterType: "Exclusivo Clube",
+    id: "fng-sports-2027",
+    name: "FNG Sports",
+    organizer: "ADCSBC / PARCEIROS",
+    responsible: "Fabio",
+    stageLocations: "Represa em SBC",
+    waterType: "Represa",
     status: "Confirmado",
-    location: "Guarujá / Santos - SP",
+    location: "São Bernardo do Campo - SP (Represa Billings)",
     coverImage: "https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=1200&q=80",
-    distances: ["1km", "2.5km", "4km", "Revezamento 4x500m"],
+    distances: ["500m", "1km", "2.5km", "5km", "Aquathlon"],
     stages: [
-      { name: "Etapa 1", date: "01 ou 08/Mai/2027", info: "Travessia de Outono e Clínica Técnica" },
-      { name: "Etapa 2", date: "30/Out/2027", info: "Travessia da Primavera com Jantar de Gala" }
+      { name: "Etapa 1", date: "Fev/2027", info: "Represa Billings - SBC" },
+      { name: "Etapa 2", date: "Mar/2027", info: "Represa Billings - SBC" },
+      { name: "Etapa 3", date: "Abr/2027", info: "Represa Billings - SBC" },
+      { name: "Etapa 4", date: "Jun/2027", info: "Represa Billings - SBC" },
+      { name: "Etapa 5", date: "Ago/2027", info: "Represa Billings - SBC" },
+      { name: "Etapa 6", date: "Set/2027", info: "Represa Billings - SBC" },
+      { name: "Etapa 7", date: "Out/2027", info: "Represa Billings - SBC" },
+      { name: "Etapa 8", date: "Nov/2027", info: "Represa Billings - Final" }
     ],
-    deliverablesText: "Traslado exclusivo em escuna privativa para a Ilha das Palmas, clínica técnica e mentoria direta com Zezé Moreira e Márcio Latuf, jantar completo comemorativo no clube e medalha comemorativa banhada.",
+    deliverablesText: "Provas regionais rápidas em represa na nossa casa em São Bernardo do Campo, infraestrutura prática, hidratação, medalhas e troféus.",
     deliverables: [
-      { icon: "ship", label: "Embarque em escuna privativa exclusiva para a equipe" },
-      { icon: "utensils", label: "Jantar completo de confraternização no salão do clube" },
-      { icon: "star", label: "Clínica técnica com os técnicos Zezé Moreira e Márcio Latuf" },
-      { icon: "lock", label: "Estrutura náutica fechada de altíssimo padrão e segurança" }
+      { icon: "map-pin", label: "Localização privilegiada na nossa casa em SBC" },
+      { icon: "waves", label: "Água abrigada sem ondas" },
+      { icon: "award", label: "Medalha finisher e pódio por categorias" }
     ],
     pricing: {
-      sitePrice: 280.00,
-      publicPrice: 280.00,
-      teamPrice: 220.00,
-      notes: "Pacote VIP all-inclusive: prova + traslado marítimo + jantar comemorativo."
+      sitePrice: 210.00,
+      publicPrice: 210.00,
+      teamPrice: 190.00,
+      notes: "Desconto especial para atletas inscritos sob o comando da ADCSBC"
     },
-    teamBenefits: "Condição VIP exclusiva com jantar e escuna privativa inclusos no pacote, acesso às instalações do clube para acompanhantes e mentoria técnica conjunta com lendas da maratona aquática.",
-    logistics: "Distância SBC: ~75 km (~1h15 via Anchieta/Imigrantes). Acesso rápido no litoral.",
+    teamBenefits: "10 % de desconto para equipes",
+    logistics: "Dentro de SBC. Logística zero de viagem.",
     likes: 0,
     order: 3
   },
@@ -154,41 +169,69 @@ export const INITIAL_CIRCUITS = [
     order: 4
   },
   {
-    id: "igor-eventos-2027",
-    name: "Igor Eventos - Circuito Paulista",
-    organizer: "Igor Eventos Aquáticos",
-    responsible: "Igor de Souza & Equipe de Organização",
-    stageLocations: "Paraibuna, Igaratá, Ilhabela, São Sebastião, Wet'n Wild e Billings - SP",
-    waterType: "Represa",
-    status: "Aguardando Valores",
-    location: "Múltiplas Cidades / Interior e Litoral - SP",
-    coverImage: "https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=1200&q=80",
-    distances: ["600m", "1.2km", "2km", "4km"],
+    id: "marcio-latuf-2027",
+    name: "Circuito Ilha das Palmas - Márcio Latuf",
+    organizer: "Clube de Regatas Ilha das Palmas & Latuf Assessoria",
+    responsible: "Prof. Márcio Latuf & Técnica Zezé Moreira",
+    stageLocations: "Guarujá / Santos - SP (Complexo Náutico da Ilha das Palmas)",
+    waterType: "Exclusivo Clube",
+    status: "Confirmado",
+    location: "Guarujá / Santos - SP",
+    coverImage: "https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=1200&q=80",
+    distances: ["1km", "2.5km", "4km", "Revezamento 4x500m"],
     stages: [
-      { name: "Etapa 1", date: "Jan/2027", info: "Paraibuna (Represa)" },
-      { name: "Etapa 2", date: "Mar/2027", info: "Igaratá" },
-      { name: "Etapa 3", date: "Mai/2027", info: "Nazaré Paulista" },
-      { name: "Etapa 4", date: "Jul/2027", info: "Ilhabela (Mar Aberto)" },
-      { name: "Etapa 5", date: "Set/2027", info: "São Sebastião" },
-      { name: "Etapa 6", date: "Nov/2027", info: "Wet'n Wild / Final de Temporada" }
+      { name: "Etapa 1", date: "01 ou 08/Mai/2027", info: "Travessia de Outono e Clínica Técnica" },
+      { name: "Etapa 2", date: "30/Out/2027", info: "Travessia da Primavera com Jantar de Gala" }
     ],
-    deliverablesText: "Maior calendário do estado com 11 etapas distribuídas, diversidade geográfica (represas calmas, mar aberto e parque aquático), medalhas colecionáveis que se encaixam e premiações para estreantes.",
+    deliverablesText: "Traslado exclusivo em escuna privativa para a Ilha das Palmas, clínica técnica e mentoria direta com Zezé Moreira e Márcio Latuf, jantar completo comemorativo no clube e medalha comemorativa banhada.",
     deliverables: [
-      { icon: "calendar", label: "Calendário mais extenso do estado com 11 etapas distribuídas" },
-      { icon: "compass", label: "Variedade geográfica: represas calmas, mar aberto e parque aquático" },
-      { icon: "users", label: "Ambiente acolhedor, ideal para estreantes e nadadores masters" },
-      { icon: "award", label: "Medalhas colecionáveis que se encaixam formando o mapa de SP" }
+      { icon: "ship", label: "Embarque em escuna privativa exclusiva para a equipe" },
+      { icon: "utensils", label: "Jantar completo de confraternização no salão do clube" },
+      { icon: "star", label: "Clínica técnica com os técnicos Zezé Moreira e Márcio Latuf" },
+      { icon: "lock", label: "Estrutura náutica fechada de altíssimo padrão e segurança" }
     ],
     pricing: {
-      sitePrice: 210.00,
-      publicPrice: 210.00,
-      teamPrice: 170.00,
-      notes: "Valores prévios de referência para o lote 2027. Aguardando tabela final de federação."
+      sitePrice: 280.00,
+      publicPrice: 280.00,
+      teamPrice: 220.00,
+      notes: "Pacote VIP all-inclusive: prova + traslado marítimo + jantar comemorativo."
     },
-    teamBenefits: "Opção de pacote com desconto progressivo para atletas que fizerem mais de 3 etapas no ano, inscrição gratuita para o treinador e pontuação de equipe.",
-    logistics: "Distâncias variadas (de 50km a 150km de SBC). Facilidade para etapas locais.",
+    teamBenefits: "Condição VIP exclusiva com jantar e escuna privativa inclusos no pacote, acesso às instalações do clube para acompanhantes e mentoria técnica conjunta com lendas da maratona aquática.",
+    logistics: "Distância SBC: ~75 km (~1h15 via Anchieta/Imigrantes). Acesso rápido no litoral.",
     likes: 0,
     order: 5
+  },
+  {
+    id: "golfinho-eventos-2027",
+    name: "Golfinho Eventos - Represa Jurumirim",
+    organizer: "Golfinho Eventos & Turismo",
+    responsible: "Coordenação Golfinho Eventos • Atendimento Equipes",
+    stageLocations: "Itaí / Avaré - SP (Represa de Jurumirim - Águas Claras)",
+    waterType: "Represa",
+    status: "Confirmado",
+    location: "Itaí / Avaré - SP",
+    coverImage: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80",
+    distances: ["500m", "1km", "2km", "Aquathlon"],
+    stages: [
+      { name: "Etapa 1", date: "Mar/2027", info: "Festival Represa de Jurumirim (Águas Cristalinas)" }
+    ],
+    deliverablesText: "Água doce calma sem ondas, estrutura completa de camping e pousadas parceiras, kit essencial com touca e camiseta, barco de apoio da capitania e churrasco de integração da equipe.",
+    deliverables: [
+      { icon: "waves", label: "Água doce plana e limpa, ideal para recordes pessoais" },
+      { icon: "bus", label: "Integração total da equipe (caravana ADCSBC ~300km / 4h)" },
+      { icon: "tent", label: "Área de camping e pousadas à beira da represa" },
+      { icon: "shirt", label: "Kit essencial com medalha finisher" }
+    ],
+    pricing: {
+      sitePrice: 150.00,
+      publicPrice: 150.00,
+      teamPrice: 120.00,
+      notes: "Melhor custo-benefício da temporada. Viagem em caravana/van fretada."
+    },
+    teamBenefits: "Inscrição com valor popular (R$ 120,00), reserva de área coletiva para churrasco e confraternização da equipe ADCSBC e suporte para acomodação em grupo.",
+    logistics: "Distância SBC: ~300 km (~4h). Viagem de integração muito elogiada pelos atletas.",
+    likes: 0,
+    order: 6
   },
   {
     id: "th5-eventos-2027",
@@ -222,6 +265,6 @@ export const INITIAL_CIRCUITS = [
     teamBenefits: "Desconto para inscrição conjunta da equipe ADCSBC e possibilidade de bate-e-volta com custo reduzido.",
     logistics: "Distância SBC: ~90 km (~1h20).",
     likes: 0,
-    order: 6
+    order: 7
   }
 ];

@@ -30,7 +30,8 @@
 
 | Decisão | Alternativas Consideradas | Motivo da Escolha |
 | :--- | :--- | :--- |
-| **Arquitetura & Persistência** | LocalStorage acoplado vs. Backend na Nuvem imediato | SPA Client-Side com `storageService` desacoplado: velocidade de entrega imediata, sem custo de infra, com exportação/importação e pronto para nuvem. |
+| **Persistência de Circuitos e Sincronização** | LocalStorage puro vs. WebSockets (Supabase) vs. Serverless API + PostgreSQL Neon | Serverless API (`/api/circuits.js`) no Vercel conectada ao PostgreSQL Neon com polling coordenado e atualização otimista (0ms). Garante que qualquer alteração do Admin seja propagada para todos os celulares e computadores com zero CORS e alta resiliência em redes móveis. |
+| **Arquitetura & Persistência Original** | LocalStorage acoplado vs. Backend na Nuvem imediato | SPA Client-Side com `storageService` desacoplado: velocidade de entrega imediata, sem custo de infra, com exportação/importação e pronto para nuvem. |
 | **Visualização Principal** | Apenas Grid vertical vs. Apenas Kanban | Visão Híbrida com alternador: Grade de Cards fluida (ideal para smartphone) + Quadro Kanban por Status para comissão técnica. |
 | **Mecânica de Votação** | Voto em escolha única vs. Menção simples | Pontuação Ponderada Olímpica/Borda (1º = 3 pts, 2º = 2 pts, 3º = 1 pt): reflete com fidelidade o consenso e as 2ª/3ª opções dos atletas. |
 | **Stack de Desenvolvimento** | Standalone HTML único vs. Full-Stack com servidor | React + Vite + Tailwind CSS + Lucide Icons: modularidade, tipografia atlética limpa e facilidade de deploy em plataformas estáticas (Vercel, GitHub Pages). |
