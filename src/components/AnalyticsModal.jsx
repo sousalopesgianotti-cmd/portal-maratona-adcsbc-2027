@@ -19,7 +19,7 @@ export default function AnalyticsModal({
   circuits,
   ballots,
   isAdmin,
-  onResetData,
+  onResetVotes,
   onShowToast
 }) {
   if (!isOpen) return null;
@@ -199,15 +199,15 @@ export default function AnalyticsModal({
             {isAdmin && (
               <button
                 onClick={() => {
-                  if (window.confirm('Tem certeza que deseja restaurar os circuitos e votos padrão da equipe ADCSBC?')) {
-                    onResetData();
+                  if (window.confirm('Deseja realmente zerar todos os votos da Cabine Secreta? Os circuitos e curtidas serão preservados.')) {
+                    onResetVotes();
                   }
                 }}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-red-400 hover:bg-red-950/30 transition-colors"
-                title="Restaurar dados de fábrica"
+                title="Zerar todos os votos computados"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Restaurar Mock Padrão</span>
+                <span>Zerar Votos</span>
               </button>
             )}
 

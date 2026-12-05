@@ -30,6 +30,7 @@
 
 | Decisão | Alternativas Consideradas | Motivo da Escolha |
 | :--- | :--- | :--- |
+| **Persistência de Votação e Analytics** | LocalStorage isolado vs. Documentos JSON únicos vs. `/api/voting.js` + Tabelas Relacionais | API dedicada `/api/voting.js` no Vercel conectada às tabelas `maratona_settings_2027` (`voting_enabled`) e `maratona_ballots_2027` (1 cédula anônima por `device_id`). Garante abertura/fechamento instantâneo em todos os celulares, validação no servidor e zero perda de votos simultâneos. |
 | **Persistência de Circuitos e Sincronização** | LocalStorage puro vs. WebSockets (Supabase) vs. Serverless API + PostgreSQL Neon | Serverless API (`/api/circuits.js`) no Vercel conectada ao PostgreSQL Neon com polling coordenado e atualização otimista (0ms). Garante que qualquer alteração do Admin seja propagada para todos os celulares e computadores com zero CORS e alta resiliência em redes móveis. |
 | **Arquitetura & Persistência Original** | LocalStorage acoplado vs. Backend na Nuvem imediato | SPA Client-Side com `storageService` desacoplado: velocidade de entrega imediata, sem custo de infra, com exportação/importação e pronto para nuvem. |
 | **Visualização Principal** | Apenas Grid vertical vs. Apenas Kanban | Visão Híbrida com alternador: Grade de Cards fluida (ideal para smartphone) + Quadro Kanban por Status para comissão técnica. |

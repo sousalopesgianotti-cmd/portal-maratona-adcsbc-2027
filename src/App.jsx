@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Header from './components/Header';
 import CircuitCard from './components/CircuitCard';
 import KanbanView from './components/KanbanView';
@@ -11,6 +11,7 @@ import Toast from './components/Toast';
 import { storageService } from './services/storageService';
 import { likesService } from './services/likesService';
 import { circuitService } from './services/circuitService';
+import { votingService } from './services/votingService';
 import { 
   Heart, 
   Flame,
@@ -45,18 +46,21 @@ export default function App() {
 
   // Sistema de Feedback Toast
   const [toast, setToast] = useState(null);
+  const lastVotingMutationRef = useRef(0);
 
   const showToast = (toastData) => {
     setToast(toastData);
   };
 
-  // Sincronização de Circuitos e Curtidas Globais (PostgreSQL Neon Cloud + Polling Rápido)
+  // Sincronização de Circuitos, Curtidas e Votação Globais (PostgreSQL Neon Cloud + Polling Rápido)
   const syncCloudData = async () => {
+    const requestStartedAt = Date.now();
     try {
-      // 1. Busca circuitos e curtidas em paralelo na nuvem
-      const [cloudCircuits, cloudLikes] = await Promise.all([
+      // 1. Busca circuitos, curtidas e estado/votos da votação em paralelo na nuvem
+      const [cloudCircuits, cloudLikes, cloudVoting] = await Promise.all([
         circuitService.fetchCloudCircuits(),
-        likesService.fetchCloudLikes()
+        likesService.fetchCloudLikes(),
+        votingService.fetchVotingState()
       ]);
 
       const likesMap = cloudLikes?.likesCountMap || {};
@@ -70,6 +74,14 @@ export default function App() {
       } else if (cloudLikes && cloudLikes.likesCountMap) {
         const updated = storageService.syncLikesFromCloud(likesMap);
         setCircuits(updated);
+      }
+
+      // Evita sobrescrever uma ação recente de votação com resposta de polling iniciada antes do clique
+      if (cloudVoting && lastVotingMutationRef.current <= requestStartedAt) {
+        storageService.syncVotingFromCloud(cloudVoting);
+        setIsVotingEnabled(cloudVoting.isVotingEnabled);
+        setBallots(cloudVoting.ballots);
+        setUserVote(cloudVoting.userVote);
       }
     } catch (err) {
       console.warn('Erro na sincronização de dados com a nuvem:', err);
@@ -173,15 +185,42 @@ export default function App() {
     setIsVotingOpen(true);
   };
 
-  const handleSubmitVote = (choices) => {
+  const handleSubmitVote = async (choices) => {
+    lastVotingMutationRef.current = Date.now();
     const res = storageService.submitBallot(choices);
     setUserVote(res.userVote);
     setBallots(res.ballots);
     setIsVotingOpen(false);
-    showToast({
-      type: 'success',
-      message: '🎉 Voto secreto computado no ranking da equipe!'
-    });
+
+    const cloudRes = await votingService.submitVote(choices);
+    if (cloudRes.blocked) {
+      storageService.syncVotingFromCloud(cloudRes);
+      setIsVotingEnabled(cloudRes.isVotingEnabled);
+      setBallots(cloudRes.ballots);
+      setUserVote(cloudRes.userVote);
+      showToast({
+        type: 'error',
+        message: '🔒 A votação foi encerrada pela comissão técnica antes do envio.'
+      });
+      return;
+    }
+
+    if (cloudRes.success) {
+      storageService.syncVotingFromCloud(cloudRes);
+      setIsVotingEnabled(cloudRes.isVotingEnabled);
+      setBallots(cloudRes.ballots);
+      setUserVote(cloudRes.userVote);
+      showToast({
+        type: 'success',
+        message: '🎉 Voto secreto computado no ranking oficial da equipe!'
+      });
+    } else {
+      syncCloudData();
+      showToast({
+        type: 'error',
+        message: '⚠️ Falha ao salvar seu voto na nuvem. Verifique sua conexão e tente novamente.'
+      });
+    }
   };
 
   // Gestão de Circuitos (Admin) com Sincronização em Nuvem em Tempo Real
@@ -325,15 +364,35 @@ export default function App() {
     setDragOverIndex(null);
   };
 
-  // Controle de Abertura da Votação pelo Admin
-  const handleToggleVotingEnabled = () => {
+  // Controle de Abertura da Votação pelo Admin (Sincronizado na Nuvem)
+  const handleToggleVotingEnabled = async () => {
     const nextState = !isVotingEnabled;
+    lastVotingMutationRef.current = Date.now();
+
+    // 1. Atualização otimista imediata no painel Admin
     storageService.setVotingEnabled(nextState);
     setIsVotingEnabled(nextState);
-    showToast({
-      type: nextState ? 'success' : 'info',
-      message: nextState ? '🔓 Votação aberta para todos os atletas!' : '🔒 Votação fechada pela comissão técnica.'
-    });
+
+    // 2. Persistência global no Neon para refletir em todos os celulares
+    const cloudRes = await votingService.setVotingEnabled(nextState);
+    if (cloudRes.success) {
+      storageService.syncVotingFromCloud(cloudRes);
+      setIsVotingEnabled(cloudRes.isVotingEnabled);
+      setBallots(cloudRes.ballots);
+      setUserVote(cloudRes.userVote);
+      showToast({
+        type: nextState ? 'success' : 'info',
+        message: nextState ? '🔓 Votação aberta para todos os atletas!' : '🔒 Votação fechada pela comissão técnica.'
+      });
+    } else {
+      // Reverte estado caso o servidor falhe
+      storageService.setVotingEnabled(!nextState);
+      setIsVotingEnabled(!nextState);
+      showToast({
+        type: 'error',
+        message: '⚠️ Não foi possível atualizar o status da votação na nuvem. Tente novamente.'
+      });
+    }
   };
 
   const handleDisabledVotingClick = () => {
@@ -359,15 +418,25 @@ export default function App() {
     showToast({ type: 'success', message: '🔓 Modo Gestão liberado! Agora você pode editar todos os cards.' });
   };
 
-  // Reset de Fábrica
-  const handleResetData = () => {
-    const defaults = storageService.resetToDefaults();
-    setCircuits(defaults.circuits);
-    setBallots(defaults.ballots);
+  // Zerar Votos da Cabine Secreta (Admin) na Nuvem
+  const handleResetVotes = async () => {
+    if (!isAdmin) return;
+    lastVotingMutationRef.current = Date.now();
+    storageService.resetBallots();
+    setBallots([]);
     setUserVote(null);
-    setUserLikes({});
-    setIsAnalyticsOpen(false);
-    showToast({ type: 'info', message: 'Cards restaurados para o padrão oficial.' });
+
+    const cloudRes = await votingService.resetAllVotes();
+    if (cloudRes.success) {
+      storageService.syncVotingFromCloud(cloudRes);
+      setIsVotingEnabled(cloudRes.isVotingEnabled);
+      setBallots(cloudRes.ballots);
+      setUserVote(cloudRes.userVote);
+      showToast({ type: 'info', message: '🗳️ Todos os votos da Cabine Secreta foram zerados pela comissão técnica.' });
+    } else {
+      syncCloudData();
+      showToast({ type: 'error', message: '⚠️ Falha ao zerar votos na nuvem. Tente novamente.' });
+    }
   };
 
   // 3 Indicadores "Vivos" dos Cards Mais Curtidos em Tempo Real
@@ -595,7 +664,7 @@ export default function App() {
         circuits={circuits}
         ballots={ballots}
         isAdmin={isAdmin}
-        onResetData={handleResetData}
+        onResetVotes={handleResetVotes}
         onShowToast={showToast}
       />
 

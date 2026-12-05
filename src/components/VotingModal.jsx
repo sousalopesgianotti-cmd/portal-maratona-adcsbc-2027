@@ -24,6 +24,10 @@ export default function VotingModal({
       setFirstChoice(initialCircuitId);
       setSecondChoice('');
       setThirdChoice('');
+    } else {
+      setFirstChoice('');
+      setSecondChoice('');
+      setThirdChoice('');
     }
   }, [userVote, initialCircuitId, isOpen]);
 

@@ -2,8 +2,8 @@ import { INITIAL_CIRCUITS } from '../data/initialCircuits';
 
 const STORAGE_KEYS = {
   CIRCUITS: 'adcsbc_circuits_2027_v4', // v4 para zerar curtidas mock e forçar contagem real compartilhada
-  BALLOTS: 'adcsbc_ballots_2027_v1',
-  USER_VOTE: 'adcsbc_user_ballot_2027_v1',
+  BALLOTS: 'adcsbc_ballots_2027_v2', // v2 para zerar votos mock e sincronizar votos reais da nuvem
+  USER_VOTE: 'adcsbc_user_ballot_2027_v2',
   USER_LIKES: 'adcsbc_user_likes_2027_v1',
   USER_DEVICE_ID: 'adcsbc_device_id_2027_v1',
   ADMIN_PASSWORD: 'adcsbc_admin_pass_2027_v1',
@@ -20,23 +20,6 @@ function getDeviceId() {
   }
   return id;
 }
-
-const INITIAL_MOCK_BALLOTS = [
-  { deviceId: 'seed_01', first: 'gaivotas-eventos-2027', second: 'marcio-latuf-2027', third: 'circuito-mares-2027' },
-  { deviceId: 'seed_02', first: 'circuito-mares-2027', second: 'gaivotas-eventos-2027', third: 'golfinho-eventos-2027' },
-  { deviceId: 'seed_03', first: 'marcio-latuf-2027', second: 'gaivotas-eventos-2027', third: 'igor-eventos-2027' },
-  { deviceId: 'seed_04', first: 'gaivotas-eventos-2027', second: 'marcio-latuf-2027', third: 'th5-eventos-2027' },
-  { deviceId: 'seed_05', first: 'circuito-mares-2027', second: 'marcio-latuf-2027', third: 'gaivotas-eventos-2027' },
-  { deviceId: 'seed_06', first: 'golfinho-eventos-2027', second: 'circuito-mares-2027', third: 'gaivotas-eventos-2027' },
-  { deviceId: 'seed_07', first: 'gaivotas-eventos-2027', second: 'circuito-mares-2027', third: 'marcio-latuf-2027' },
-  { deviceId: 'seed_08', first: 'marcio-latuf-2027', second: 'golfinho-eventos-2027', third: 'igor-eventos-2027' },
-  { deviceId: 'seed_09', first: 'circuito-mares-2027', second: 'gaivotas-eventos-2027', third: 'marcio-latuf-2027' },
-  { deviceId: 'seed_10', first: 'gaivotas-eventos-2027', second: 'marcio-latuf-2027', third: 'golfinho-eventos-2027' },
-  { deviceId: 'seed_11', first: 'igor-eventos-2027', second: 'gaivotas-eventos-2027', third: 'circuito-mares-2027' },
-  { deviceId: 'seed_12', first: 'marcio-latuf-2027', second: 'circuito-mares-2027', third: 'gaivotas-eventos-2027' },
-  { deviceId: 'seed_13', first: 'gaivotas-eventos-2027', second: 'golfinho-eventos-2027', third: 'marcio-latuf-2027' },
-  { deviceId: 'seed_14', first: 'circuito-mares-2027', second: 'gaivotas-eventos-2027', third: 'th5-eventos-2027' },
-];
 
 export const storageService = {
   getDeviceId: () => getDeviceId(),
@@ -195,12 +178,38 @@ export const storageService = {
     try {
       const data = localStorage.getItem(STORAGE_KEYS.BALLOTS);
       if (!data) {
-        localStorage.setItem(STORAGE_KEYS.BALLOTS, JSON.stringify(INITIAL_MOCK_BALLOTS));
-        return INITIAL_MOCK_BALLOTS;
+        localStorage.setItem(STORAGE_KEYS.BALLOTS, JSON.stringify([]));
+        return [];
       }
       return JSON.parse(data);
     } catch {
-      return INITIAL_MOCK_BALLOTS;
+      return [];
+    }
+  },
+
+  syncVotingFromCloud: ({ isVotingEnabled, ballots, userVote }) => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.VOTING_ENABLED, isVotingEnabled ? 'true' : 'false');
+      if (Array.isArray(ballots)) {
+        localStorage.setItem(STORAGE_KEYS.BALLOTS, JSON.stringify(ballots));
+      }
+      if (userVote && userVote.hasVoted) {
+        localStorage.setItem(STORAGE_KEYS.USER_VOTE, JSON.stringify(userVote));
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.USER_VOTE);
+      }
+    } catch (err) {
+      console.error('Erro ao salvar estado de votação no LocalStorage:', err);
+    }
+  },
+
+  resetBallots: () => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.BALLOTS, JSON.stringify([]));
+      localStorage.removeItem(STORAGE_KEYS.USER_VOTE);
+      return { success: true, ballots: [] };
+    } catch {
+      return { success: false, ballots: [] };
     }
   },
 
@@ -397,12 +406,12 @@ export const storageService = {
 
   resetToDefaults: () => {
     localStorage.setItem(STORAGE_KEYS.CIRCUITS, JSON.stringify(INITIAL_CIRCUITS));
-    localStorage.setItem(STORAGE_KEYS.BALLOTS, JSON.stringify(INITIAL_MOCK_BALLOTS));
+    localStorage.setItem(STORAGE_KEYS.BALLOTS, JSON.stringify([]));
     localStorage.removeItem(STORAGE_KEYS.USER_VOTE);
     localStorage.removeItem(STORAGE_KEYS.USER_LIKES);
     return {
       circuits: INITIAL_CIRCUITS,
-      ballots: INITIAL_MOCK_BALLOTS
+      ballots: []
     };
   },
 
