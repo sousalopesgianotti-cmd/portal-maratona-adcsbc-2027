@@ -19,6 +19,7 @@ export default function AnalyticsModal({
   circuits,
   ballots,
   isAdmin,
+  isResettingVotes = false,
   onResetVotes,
   onShowToast
 }) {
@@ -113,17 +114,17 @@ export default function AnalyticsModal({
 
           <div className="space-y-3">
             {ranked.map((item, index) => {
-              const maxPoints = ranked[0]?.totalPoints || 1;
-              const barWidth = maxPoints > 0 ? (item.totalPoints / maxPoints) * 100 : 0;
+              const maxPoints = ranked[0]?.totalPoints || 0;
+              const barWidth = maxPoints > 0 ? Math.round((item.totalPoints / maxPoints) * 100) : 0;
 
               return (
                 <div key={item.circuit.id} className="bg-darkbg-950/70 p-3.5 rounded-xl border border-slate-800">
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <div className="flex items-center gap-2">
                       <span className={`w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center ${
-                        index === 0 ? 'bg-amber-400 text-darkbg-950' :
-                        index === 1 ? 'bg-slate-300 text-darkbg-950' :
-                        index === 2 ? 'bg-amber-700 text-white' :
+                        index === 0 && item.totalPoints > 0 ? 'bg-amber-400 text-darkbg-950' :
+                        index === 1 && item.totalPoints > 0 ? 'bg-slate-300 text-darkbg-950' :
+                        index === 2 && item.totalPoints > 0 ? 'bg-amber-700 text-white' :
                         'bg-darkbg-800 text-slate-400'
                       }`}>
                         {index + 1}º
@@ -152,7 +153,7 @@ export default function AnalyticsModal({
                   <div className="h-2.5 w-full bg-darkbg-800 rounded-full overflow-hidden p-0.5 border border-slate-700/50">
                     <div
                       className="h-full rounded-full bg-gradient-to-r from-adcorange to-adclime transition-all duration-700"
-                      style={{ width: `${Math.max(4, barWidth)}%` }}
+                      style={{ width: `${barWidth}%` }}
                     />
                   </div>
 
@@ -198,16 +199,14 @@ export default function AnalyticsModal({
           <div className="flex items-center gap-2">
             {isAdmin && (
               <button
-                onClick={() => {
-                  if (window.confirm('Deseja realmente zerar todos os votos da Cabine Secreta? Os circuitos e curtidas serão preservados.')) {
-                    onResetVotes();
-                  }
-                }}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-red-400 hover:bg-red-950/30 transition-colors"
+                type="button"
+                onClick={onResetVotes}
+                disabled={isResettingVotes}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-rose-300 hover:text-rose-200 hover:bg-rose-950/40 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 title="Zerar todos os votos computados"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Zerar Votos</span>
+                <RotateCcw className={`w-3.5 h-3.5 ${isResettingVotes ? 'animate-spin' : ''}`} />
+                <span>{isResettingVotes ? 'Zerando...' : 'Zerar Votos'}</span>
               </button>
             )}
 

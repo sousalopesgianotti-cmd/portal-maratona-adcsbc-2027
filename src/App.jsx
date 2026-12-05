@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Header from './components/Header';
+import AdminVotingThermometer from './components/AdminVotingThermometer';
 import CircuitCard from './components/CircuitCard';
 import KanbanView from './components/KanbanView';
 import VotingModal from './components/VotingModal';
@@ -46,6 +47,7 @@ export default function App() {
 
   // Sistema de Feedback Toast
   const [toast, setToast] = useState(null);
+  const [isResettingVotes, setIsResettingVotes] = useState(false);
   const lastVotingMutationRef = useRef(0);
 
   const showToast = (toastData) => {
@@ -420,22 +422,32 @@ export default function App() {
 
   // Zerar Votos da Cabine Secreta (Admin) na Nuvem
   const handleResetVotes = async () => {
-    if (!isAdmin) return;
+    if (!isAdmin || isResettingVotes) return;
+    const confirmed = window.confirm(
+      'Deseja realmente zerar todos os votos da Cabine Secreta na nuvem para iniciar uma nova votação real? Os circuitos e curtidas serão preservados.'
+    );
+    if (!confirmed) return;
+
+    setIsResettingVotes(true);
     lastVotingMutationRef.current = Date.now();
     storageService.resetBallots();
     setBallots([]);
     setUserVote(null);
 
-    const cloudRes = await votingService.resetAllVotes();
-    if (cloudRes.success) {
-      storageService.syncVotingFromCloud(cloudRes);
-      setIsVotingEnabled(cloudRes.isVotingEnabled);
-      setBallots(cloudRes.ballots);
-      setUserVote(cloudRes.userVote);
-      showToast({ type: 'info', message: '🗳️ Todos os votos da Cabine Secreta foram zerados pela comissão técnica.' });
-    } else {
-      syncCloudData();
-      showToast({ type: 'error', message: '⚠️ Falha ao zerar votos na nuvem. Tente novamente.' });
+    try {
+      const cloudRes = await votingService.resetAllVotes();
+      if (cloudRes.success) {
+        storageService.syncVotingFromCloud(cloudRes);
+        setIsVotingEnabled(cloudRes.isVotingEnabled);
+        setBallots(cloudRes.ballots);
+        setUserVote(cloudRes.userVote);
+        showToast({ type: 'info', message: '🗳️ Todos os votos foram zerados na nuvem. Urna pronta para a votação oficial!' });
+      } else {
+        syncCloudData();
+        showToast({ type: 'error', message: '⚠️ Falha ao zerar votos na nuvem. Tente novamente.' });
+      }
+    } finally {
+      setIsResettingVotes(false);
     }
   };
 
@@ -496,6 +508,7 @@ export default function App() {
         isVotingEnabled={isVotingEnabled}
         onToggleVotingEnabled={handleToggleVotingEnabled}
         onDisabledVotingClick={handleDisabledVotingClick}
+        totalBallots={ballots.length}
       />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-3.5 sm:py-5 space-y-4">
@@ -578,6 +591,18 @@ export default function App() {
 
           </div>
         </section>
+
+        {/* Termômetro de Votação em Tempo Real (Exclusivo Admin) */}
+        {isAdmin && (
+          <AdminVotingThermometer
+            circuits={circuits}
+            ballots={ballots}
+            isVotingEnabled={isVotingEnabled}
+            isResettingVotes={isResettingVotes}
+            onResetVotes={handleResetVotes}
+            onOpenAnalytics={() => setIsAnalyticsOpen(true)}
+          />
+        )}
 
         {/* Grade de Cards com Foco Total Imediato e Ordenação Drag & Drop para Admin */}
         {viewMode === 'grid' ? (
@@ -664,6 +689,7 @@ export default function App() {
         circuits={circuits}
         ballots={ballots}
         isAdmin={isAdmin}
+        isResettingVotes={isResettingVotes}
         onResetVotes={handleResetVotes}
         onShowToast={showToast}
       />

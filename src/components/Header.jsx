@@ -26,7 +26,8 @@ export default function Header({
   userVote,
   isVotingEnabled,
   onToggleVotingEnabled,
-  onDisabledVotingClick
+  onDisabledVotingClick,
+  totalBallots = 0
 }) {
   return (
     <header className="relative md:sticky md:top-0 z-40 w-full bg-darkbg-950 md:bg-darkbg-950/98 md:backdrop-blur-md border-b border-slate-800 shadow-2xl">
@@ -165,6 +166,14 @@ export default function Header({
             >
               <BarChart3 className="w-4 h-4 text-adcorange" />
               <span className="hidden sm:inline">Analytics</span>
+              {isAdmin && (
+                <span
+                  className="ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-black bg-adclime text-darkbg-950 leading-none"
+                  title={`${totalBallots} ${totalBallots === 1 ? 'voto computado' : 'votos computados'} em tempo real`}
+                >
+                  {totalBallots}
+                </span>
+              )}
             </button>
 
             {/* Botão Novo Circuito (apenas no modo Admin) */}
