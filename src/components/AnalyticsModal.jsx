@@ -23,7 +23,7 @@ export default function AnalyticsModal({
   onResetVotes,
   onShowToast
 }) {
-  if (!isOpen) return null;
+  if (!isOpen || !isAdmin) return null;
 
   const { ranked, totalVoters } = storageService.calculateScores(circuits, ballots);
 

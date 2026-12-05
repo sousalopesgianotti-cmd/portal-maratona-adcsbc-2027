@@ -18,7 +18,38 @@ async function executeSql(sql, params = []) {
   return data;
 }
 
-async function fetchVotingSnapshot(deviceId = '') {
+async function fetchVotingSnapshot(deviceId = '', includeResults = false) {
+  if (!includeResults) {
+    const [settingRes, userBallotRes] = await Promise.all([
+      executeSql("SELECT value FROM public.maratona_settings_2027 WHERE key = 'voting_enabled' LIMIT 1;"),
+      deviceId
+        ? executeSql(
+            'SELECT first_choice, second_choice, third_choice, updated_at FROM public.maratona_ballots_2027 WHERE device_id = $1 LIMIT 1;',
+            [deviceId]
+          )
+        : Promise.resolve({ rows: [] })
+    ]);
+
+    const rawSetting = settingRes?.rows?.[0]?.value;
+    const isVotingEnabled = rawSetting === true || rawSetting === 'true';
+    const userRow = userBallotRes?.rows?.[0];
+
+    const userVote = userRow
+      ? {
+          hasVoted: true,
+          first: userRow.first_choice,
+          second: userRow.second_choice || null,
+          third: userRow.third_choice || null,
+          votedAt: userRow.updated_at
+        }
+      : null;
+
+    return {
+      isVotingEnabled,
+      userVote
+    };
+  }
+
   const [settingRes, ballotsRes] = await Promise.all([
     executeSql("SELECT value FROM public.maratona_settings_2027 WHERE key = 'voting_enabled' LIMIT 1;"),
     executeSql('SELECT device_id, first_choice, second_choice, third_choice, updated_at FROM public.maratona_ballots_2027;')
@@ -69,10 +100,11 @@ export default async function handler(req, res) {
   }
 
   try {
-    // 1. GET: Retorna status global da votação e cédulas consolidadas
+    // 1. GET: Retorna status global da votação (e cédulas consolidadas apenas para Admin)
     if (req.method === 'GET') {
       const deviceId = typeof req.query?.deviceId === 'string' ? req.query.deviceId : '';
-      const snapshot = await fetchVotingSnapshot(deviceId);
+      const includeResults = req.query?.includeResults === '1';
+      const snapshot = await fetchVotingSnapshot(deviceId, includeResults);
       return res.status(200).json({
         success: true,
         ...snapshot
@@ -95,7 +127,7 @@ export default async function handler(req, res) {
           [JSON.stringify(nextEnabled)]
         );
 
-        const snapshot = await fetchVotingSnapshot(deviceId);
+        const snapshot = await fetchVotingSnapshot(deviceId, true);
         return res.status(200).json({
           success: true,
           ...snapshot
@@ -103,7 +135,7 @@ export default async function handler(req, res) {
       }
 
       if (action === 'submit_vote') {
-        const { first, second = null, third = null } = body;
+        const { first, second = null, third = null, includeResults = false } = body;
 
         if (!deviceId || !first) {
           return res.status(400).json({ success: false, error: 'Parâmetros de voto incompletos' });
@@ -125,7 +157,7 @@ export default async function handler(req, res) {
         const isOpen = rawSetting === true || rawSetting === 'true';
 
         if (!isOpen) {
-          const snapshot = await fetchVotingSnapshot(deviceId);
+          const snapshot = await fetchVotingSnapshot(deviceId, Boolean(includeResults));
           return res.status(200).json({
             success: false,
             blocked: true,
@@ -145,7 +177,7 @@ export default async function handler(req, res) {
           [deviceId, first, second || null, third || null]
         );
 
-        const snapshot = await fetchVotingSnapshot(deviceId);
+        const snapshot = await fetchVotingSnapshot(deviceId, Boolean(includeResults));
         return res.status(200).json({
           success: true,
           ...snapshot
@@ -160,7 +192,7 @@ export default async function handler(req, res) {
       const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
       const deviceId = body.deviceId || req.query?.deviceId || '';
       await executeSql('DELETE FROM public.maratona_ballots_2027;');
-      const snapshot = await fetchVotingSnapshot(deviceId);
+      const snapshot = await fetchVotingSnapshot(deviceId, true);
       return res.status(200).json({
         success: true,
         ...snapshot

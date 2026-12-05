@@ -13,11 +13,12 @@ const getApiUrl = () => {
 export const votingService = {
   getDeviceId: () => storageService.getDeviceId(),
 
-  // Busca status global de abertura da votação + todas as cédulas da equipe
-  fetchVotingState: async () => {
+  // Busca status global de abertura da votação (e cédulas apenas se Admin)
+  fetchVotingState: async (includeResults = false) => {
     try {
       const deviceId = votingService.getDeviceId();
-      const res = await fetch(`${getApiUrl()}?deviceId=${encodeURIComponent(deviceId)}`, {
+      const query = `deviceId=${encodeURIComponent(deviceId)}${includeResults ? '&includeResults=1' : ''}`;
+      const res = await fetch(`${getApiUrl()}?${query}`, {
         method: 'GET',
         headers: {
           'Accept': 'application/json'
@@ -34,9 +35,9 @@ export const votingService = {
 
       return {
         isVotingEnabled: Boolean(data.isVotingEnabled),
-        ballots: Array.isArray(data.ballots) ? data.ballots : [],
+        ballots: Array.isArray(data.ballots) ? data.ballots : null,
         userVote: data.userVote || null,
-        totalBallots: data.totalBallots || 0
+        totalBallots: typeof data.totalBallots === 'number' ? data.totalBallots : 0
       };
     } catch (err) {
       console.warn('Erro ao buscar estado da votação na nuvem:', err);
@@ -79,7 +80,7 @@ export const votingService = {
   },
 
   // Envia ou atualiza o voto anônimo do atleta na nuvem
-  submitVote: async ({ first, second, third }) => {
+  submitVote: async ({ first, second, third }, includeResults = false) => {
     try {
       const deviceId = votingService.getDeviceId();
       const res = await fetch(getApiUrl(), {
@@ -93,7 +94,8 @@ export const votingService = {
           deviceId,
           first,
           second: second || null,
-          third: third || null
+          third: third || null,
+          includeResults: Boolean(includeResults)
         })
       });
 
@@ -108,7 +110,7 @@ export const votingService = {
           blocked: true,
           reason: data.reason || 'VOTING_CLOSED',
           isVotingEnabled: Boolean(data.isVotingEnabled),
-          ballots: Array.isArray(data.ballots) ? data.ballots : [],
+          ballots: Array.isArray(data.ballots) ? data.ballots : null,
           userVote: data.userVote || null
         };
       }
@@ -116,7 +118,7 @@ export const votingService = {
       return {
         success: Boolean(data.success),
         isVotingEnabled: Boolean(data.isVotingEnabled),
-        ballots: Array.isArray(data.ballots) ? data.ballots : [],
+        ballots: Array.isArray(data.ballots) ? data.ballots : null,
         userVote: data.userVote || null
       };
     } catch (err) {

@@ -23,7 +23,7 @@ import {
 export default function App() {
   // Estado Central de Dados
   const [circuits, setCircuits] = useState(() => storageService.getCircuits());
-  const [ballots, setBallots] = useState(() => storageService.getBallots());
+  const [ballots, setBallots] = useState([]);
   const [userVote, setUserVote] = useState(() => storageService.getUserBallot());
   const [userLikes, setUserLikes] = useState(() => storageService.getUserLikes());
 
@@ -55,14 +55,14 @@ export default function App() {
   };
 
   // Sincronização de Circuitos, Curtidas e Votação Globais (PostgreSQL Neon Cloud + Polling Rápido)
-  const syncCloudData = async () => {
+  const syncCloudData = async (adminMode = isAdmin) => {
     const requestStartedAt = Date.now();
     try {
       // 1. Busca circuitos, curtidas e estado/votos da votação em paralelo na nuvem
       const [cloudCircuits, cloudLikes, cloudVoting] = await Promise.all([
         circuitService.fetchCloudCircuits(),
         likesService.fetchCloudLikes(),
-        votingService.fetchVotingState()
+        votingService.fetchVotingState(adminMode)
       ]);
 
       const likesMap = cloudLikes?.likesCountMap || {};
@@ -80,9 +80,12 @@ export default function App() {
 
       // Evita sobrescrever uma ação recente de votação com resposta de polling iniciada antes do clique
       if (cloudVoting && lastVotingMutationRef.current <= requestStartedAt) {
-        storageService.syncVotingFromCloud(cloudVoting);
+        storageService.syncVotingFromCloud({
+          ...cloudVoting,
+          ballots: adminMode && Array.isArray(cloudVoting.ballots) ? cloudVoting.ballots : null
+        });
         setIsVotingEnabled(cloudVoting.isVotingEnabled);
-        setBallots(cloudVoting.ballots);
+        setBallots(adminMode && Array.isArray(cloudVoting.ballots) ? cloudVoting.ballots : []);
         setUserVote(cloudVoting.userVote);
       }
     } catch (err) {
@@ -91,21 +94,21 @@ export default function App() {
   };
 
   useEffect(() => {
-    // 1. Sincronização inicial ao abrir a página
-    syncCloudData();
+    // 1. Sincronização inicial ou imediata ao alternar para Admin
+    syncCloudData(isAdmin);
 
     // 2. Polling contínuo a cada 3.5 segundos para sincronizar PC e celulares
-    const pollInterval = setInterval(syncCloudData, 3500);
+    const pollInterval = setInterval(() => syncCloudData(isAdmin), 3500);
 
     // 3. Sincronização imediata ao focar na janela/aba (ex: voltar para o Safari no celular)
-    const handleFocus = () => syncCloudData();
+    const handleFocus = () => syncCloudData(isAdmin);
     window.addEventListener('focus', handleFocus);
 
     return () => {
       clearInterval(pollInterval);
       window.removeEventListener('focus', handleFocus);
     };
-  }, []);
+  }, [isAdmin]);
 
   useEffect(() => {
     if (toast) {
@@ -189,16 +192,21 @@ export default function App() {
 
   const handleSubmitVote = async (choices) => {
     lastVotingMutationRef.current = Date.now();
-    const res = storageService.submitBallot(choices);
+    const res = storageService.submitBallot(choices, isAdmin);
     setUserVote(res.userVote);
-    setBallots(res.ballots);
+    if (isAdmin) {
+      setBallots(res.ballots);
+    }
     setIsVotingOpen(false);
 
-    const cloudRes = await votingService.submitVote(choices);
+    const cloudRes = await votingService.submitVote(choices, isAdmin);
     if (cloudRes.blocked) {
-      storageService.syncVotingFromCloud(cloudRes);
+      storageService.syncVotingFromCloud({
+        ...cloudRes,
+        ballots: isAdmin && Array.isArray(cloudRes.ballots) ? cloudRes.ballots : null
+      });
       setIsVotingEnabled(cloudRes.isVotingEnabled);
-      setBallots(cloudRes.ballots);
+      setBallots(isAdmin && Array.isArray(cloudRes.ballots) ? cloudRes.ballots : []);
       setUserVote(cloudRes.userVote);
       showToast({
         type: 'error',
@@ -208,16 +216,19 @@ export default function App() {
     }
 
     if (cloudRes.success) {
-      storageService.syncVotingFromCloud(cloudRes);
+      storageService.syncVotingFromCloud({
+        ...cloudRes,
+        ballots: isAdmin && Array.isArray(cloudRes.ballots) ? cloudRes.ballots : null
+      });
       setIsVotingEnabled(cloudRes.isVotingEnabled);
-      setBallots(cloudRes.ballots);
+      setBallots(isAdmin && Array.isArray(cloudRes.ballots) ? cloudRes.ballots : []);
       setUserVote(cloudRes.userVote);
       showToast({
         type: 'success',
         message: '🎉 Voto secreto computado no ranking oficial da equipe!'
       });
     } else {
-      syncCloudData();
+      syncCloudData(isAdmin);
       showToast({
         type: 'error',
         message: '⚠️ Falha ao salvar seu voto na nuvem. Verifique sua conexão e tente novamente.'
@@ -408,6 +419,9 @@ export default function App() {
   const handleToggleAdmin = () => {
     if (isAdmin) {
       setIsAdmin(false);
+      setIsAnalyticsOpen(false);
+      setBallots([]);
+      storageService.clearBallotsCache();
       showToast({ type: 'info', message: 'Modo Gestão encerrado. Retornou ao perfil Atleta.' });
     } else {
       setIsPasswordOpen(true);
@@ -502,7 +516,9 @@ export default function App() {
         viewMode={viewMode}
         setViewMode={setViewMode}
         onOpenVoting={() => handleOpenVoteWithCircuit(null)}
-        onOpenAnalytics={() => setIsAnalyticsOpen(true)}
+        onOpenAnalytics={() => {
+          if (isAdmin) setIsAnalyticsOpen(true);
+        }}
         onOpenCreateCircuit={handleOpenCreateCircuit}
         userVote={userVote}
         isVotingEnabled={isVotingEnabled}
@@ -684,7 +700,7 @@ export default function App() {
       />
 
       <AnalyticsModal
-        isOpen={isAnalyticsOpen}
+        isOpen={isAnalyticsOpen && isAdmin}
         onClose={() => setIsAnalyticsOpen(false)}
         circuits={circuits}
         ballots={ballots}

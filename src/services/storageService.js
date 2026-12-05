@@ -192,6 +192,8 @@ export const storageService = {
       localStorage.setItem(STORAGE_KEYS.VOTING_ENABLED, isVotingEnabled ? 'true' : 'false');
       if (Array.isArray(ballots)) {
         localStorage.setItem(STORAGE_KEYS.BALLOTS, JSON.stringify(ballots));
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.BALLOTS);
       }
       if (userVote && userVote.hasVoted) {
         localStorage.setItem(STORAGE_KEYS.USER_VOTE, JSON.stringify(userVote));
@@ -200,6 +202,14 @@ export const storageService = {
       }
     } catch (err) {
       console.error('Erro ao salvar estado de votação no LocalStorage:', err);
+    }
+  },
+
+  clearBallotsCache: () => {
+    try {
+      localStorage.removeItem(STORAGE_KEYS.BALLOTS);
+    } catch {
+      // ignora erro de armazenamento
     }
   },
 
@@ -222,27 +232,30 @@ export const storageService = {
     }
   },
 
-  submitBallot: ({ first, second, third }) => {
+  submitBallot: ({ first, second, third }, includeBallotsList = false) => {
     const deviceId = getDeviceId();
-    const ballots = storageService.getBallots();
+    let ballots = [];
 
-    const existingIndex = ballots.findIndex(b => b.deviceId === deviceId);
-    const newBallot = {
-      deviceId,
-      first,
-      second,
-      third,
-      updatedAt: new Date().toISOString()
-    };
+    if (includeBallotsList) {
+      ballots = storageService.getBallots();
+      const existingIndex = ballots.findIndex(b => b.deviceId === deviceId);
+      const newBallot = {
+        deviceId,
+        first,
+        second,
+        third,
+        updatedAt: new Date().toISOString()
+      };
 
-    if (existingIndex >= 0) {
-      ballots[existingIndex] = newBallot;
-    } else {
-      ballots.push(newBallot);
+      if (existingIndex >= 0) {
+        ballots[existingIndex] = newBallot;
+      } else {
+        ballots.push(newBallot);
+      }
+
+      localStorage.setItem(STORAGE_KEYS.BALLOTS, JSON.stringify(ballots));
     }
 
-    localStorage.setItem(STORAGE_KEYS.BALLOTS, JSON.stringify(ballots));
-    
     const userVote = {
       hasVoted: true,
       first,

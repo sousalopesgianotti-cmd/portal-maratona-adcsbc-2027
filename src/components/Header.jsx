@@ -158,23 +158,23 @@ export default function Header({
               )}
             </button>
 
-            {/* Botão de Analytics e Votos Computados */}
-            <button
-              onClick={onOpenAnalytics}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-darkbg-800 hover:bg-darkbg-700 text-slate-200 border border-slate-700/80 shadow-md transition-all active:scale-95"
-              title="Ver Ranking de Votos da Equipe"
-            >
-              <BarChart3 className="w-4 h-4 text-adcorange" />
-              <span className="hidden sm:inline">Analytics</span>
-              {isAdmin && (
+            {/* Botão de Analytics e Votos Computados (Exclusivo Admin) */}
+            {isAdmin && (
+              <button
+                onClick={onOpenAnalytics}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-darkbg-800 hover:bg-darkbg-700 text-slate-200 border border-slate-700/80 shadow-md transition-all active:scale-95"
+                title="Ver Ranking de Votos da Equipe"
+              >
+                <BarChart3 className="w-4 h-4 text-adcorange" />
+                <span className="hidden sm:inline">Analytics</span>
                 <span
                   className="ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-black bg-adclime text-darkbg-950 leading-none"
                   title={`${totalBallots} ${totalBallots === 1 ? 'voto computado' : 'votos computados'} em tempo real`}
                 >
                   {totalBallots}
                 </span>
-              )}
-            </button>
+              </button>
+            )}
 
             {/* Botão Novo Circuito (apenas no modo Admin) */}
             {isAdmin && (
